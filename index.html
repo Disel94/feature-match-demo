@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Roku TV: match the feature to the customer</title>
+<style>
+*{box-sizing:border-box}
+html{background:#20004c}
+body{margin:0;background:#20004c;color:#fff;font-family:Helvetica,Arial,sans-serif}
+.sky{position:relative;height:262px;overflow:hidden;background:linear-gradient(#20004c 0,#4a1586 42%,#a03aa8 78%,#f0709a 100%)}
+.sky svg{position:absolute;left:0;bottom:0;height:150px;width:2400px;display:block}
+.sky .stars{top:0;bottom:auto;height:150px}
+.far{animation:go 150s linear infinite}
+.near{animation:go 80s linear infinite}
+@keyframes go{to{transform:translateX(-1200px)}}
+.moon{position:absolute;right:9%;top:112px;width:42px;height:42px;border-radius:50%;background:#ffe3c2;box-shadow:0 0 44px #ff9ec4aa}
+.title{position:relative;z-index:2;padding:20px 14px 0;text-align:center;text-shadow:0 2px 10px #20004c}
+h1{font-size:25px;line-height:1.15;margin:0 0 5px}
+.sub{margin:0;font-size:15px;color:#f1e4ff}
+main{max-width:760px;margin:0 auto;padding:12px 12px 28px}
+.stats{display:flex;justify-content:center;gap:22px;margin:0 0 12px;font-weight:700;font-variant-numeric:tabular-nums}
+.coach{min-height:98px;padding:12px 14px;border-radius:10px;background:#34106b;border:2px solid #662d91;font-size:15px;line-height:1.4}
+.coach.on{border-color:#ffc56b}
+.coach b{display:block;color:#ffc56b;margin-bottom:3px}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.card{height:152px;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;perspective:900px;-webkit-tap-highlight-color:transparent}
+.card:focus-visible{outline:3px solid #ffc56b;outline-offset:2px;border-radius:10px}
+.in{display:block;position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+.open .in{transform:rotateY(180deg)}
+.f,.b{position:absolute;inset:0;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.f{overflow:hidden;background:linear-gradient(#853dff,#662d91 60%,#4a1586);border:2px solid #9b5cf0}
+.f svg{position:absolute;inset:0;width:100%;height:100%}
+.b{transform:rotateY(180deg);background:#fff;color:#333;border:3px solid #fff;font-size:12.5px;line-height:1.25;text-align:center}
+.b.feature{background:#662d91;color:#fff;border-color:#c79bff;font-weight:700}
+.b i{font-style:normal;font-size:24px;line-height:1}
+.done .b{border-color:#ffc56b;box-shadow:0 0 14px #ffc56b88}
+#again{display:block;margin:18px auto 0;padding:13px 26px;border:0;border-radius:6px;background:#fff;color:#662d91;font:inherit;font-weight:700;cursor:pointer}
+.note{margin:18px 0 0;text-align:center;font-size:12px;color:#c9b3e6}
+@media(min-width:620px){.board{grid-template-columns:repeat(4,1fr);gap:12px}.card{height:158px}.b{font-size:14px}h1{font-size:32px}.moon{right:12%;top:78px;width:56px;height:56px}}
+@media(prefers-reduced-motion:reduce){.in{transition:none}.far,.near{animation:none}}
+</style>
+</head>
+<body>
+<header class="sky"><div id="city" aria-hidden="true"></div><div class="title"><h1>Match the feature to the customer</h1><p class="sub">Roku TV training game. Find all 6 pairs.</p></div></header>
+<main>
+<div class="stats"><span id="time">0s</span><span id="moves">0 moves</span><span id="best"></span></div>
+<div class="coach" id="coach" aria-live="polite"></div>
+<div class="board" id="board"></div>
+<button id="again" type="button">Start again</button>
+<p class="note">Demo version for feedback. Not an official Roku product.</p>
+</main>
+<script>
+// Original skyline, drawn in code. 1200 units wide and repeated once so it scrolls without a seam.
+function rnd(seed){return()=>(seed=(seed*16807)%2147483647)/2147483647}
+const box=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+function tower(x,w,h,c,r,lit){
+ let s=box(x,150-h,w,h,c);
+ if(h>75){s+=box(x+w*.15,150-h-8,w*.7,9,c)+box(x+w*.32,150-h-16,w*.36,9,c);if(w<48)s+=box(x+w/2-1,150-h-32,2,17,c)}
+ for(let a=x+6;a<x+w-7;a+=9)for(let b=150-h+8;b<142;b+=12)if(r()<lit)s+=box(a,b,4,6,r()<.75?'#ffc56b':'#ff8fc0');
+ return s}
+function layer(seed,c,min,max,lit,extra){const r=rnd(seed);let s='',x=0;while(x<1200){const w=Math.min(34+Math.floor(r()*30),1200-x);s+=tower(x,w,min+Math.floor(r()*(max-min)),c,r,lit);x+=w}
+ s+=extra||'';return `<g>${s}</g><g transform="translate(1200)">${s}</g>`}
+const sign=(x,y,w,t,c)=>box(x,y,w,17,'#20004c')+`<rect x="${x}" y="${y}" width="${w}" height="17" fill="none" stroke="${c}" stroke-width="2"/><text x="${x+w/2}" y="${y+12.5}" fill="${c}" font-size="11" font-weight="700" font-family="Helvetica,Arial" text-anchor="middle">${t}</text>`;
+const street=box(150,98,104,52,'#5a1a8c')+sign(158,90,88,'MOVIES','#ffc56b')+box(166,116,26,20,'#ff8fc0')+box(212,116,26,20,'#ff8fc0')+box(196,118,12,32,'#ffe3c2')
+ +box(520,112,120,38,'#7a2a9c')+box(514,107,132,7,'#ff8fc0')+sign(548,88,64,'DINER','#ff8fc0')+box(530,121,100,14,'#ffe3c2')
+ +box(866,84,3,66,'#20004c')+box(914,84,3,66,'#20004c')+box(846,50,91,38,'#20004c')+box(851,55,81,28,'#853dff')+'<path d="M884 61l17 8-17 8z" fill="#fff"/>';
+const r=rnd(77);let stars='';for(let i=0;i<150;i++)stars+=`<circle cx="${(r()*2400).toFixed(0)}" cy="${(r()*130).toFixed(0)}" r="${(.6+r()).toFixed(1)}" fill="#fff" opacity="${(.35+r()*.6).toFixed(2)}"/>`;
+const svg=(cls,s)=>`<svg class="${cls}" viewBox="0 0 2400 150">${s}</svg>`;
+document.getElementById('city').innerHTML=svg('stars',stars)+'<div class="moon"></div>'+svg('far',layer(11,'#6d2aa0',50,112,.16))+svg('near',layer(42,'#2d0a5e',18,74,.4,street));
+// Card backs: a small art deco block with lit windows.
+const FACE=(()=>{let s='<path d="M14 150V62h14V46h14V30h16v16h14v16h14v88z" fill="#2d0a5e"/><path d="M50 30V14" stroke="#2d0a5e" stroke-width="3"/><circle cx="86" cy="44" r="7" fill="#ffe3c2"/>';for(let y=70;y<136;y+=16)for(let x=22;x<76;x+=13)s+=box(x,y,6,9,(x*3+y)%5<3?'#ffc56b':'#662d91');return `<svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${s}</svg>`})();
+</script>
+<script>
+// Edit the pairs here: feature, customer, and the line to say in store.
+const PAIRS=[
+ {icon:'🎧',feature:'Headphone Mode in the free Roku app',who:'👶',customer:'Emma watches TV at night while her baby sleeps next door',say:'"Plug your headphones into your phone, open the Roku app, and watch as loud as you like. The baby won\'t hear a thing."'},
+ {icon:'📱',feature:'Your phone works as a remote',who:'🛋️',customer:'Dave loses the remote down the sofa every week',say:'"Next time it goes missing, just use your phone. The Roku app is free and works as a second remote."'},
+ {icon:'🆓',feature:'Free channels, no monthly Roku fee',who:'💷',customer:'Priya is cutting her bills and cancelling subscriptions',say:'"There\'s no monthly fee to use Roku, and there are plenty of free channels. You only pay for the apps you choose."'},
+ {icon:'🏠',feature:'Simple home screen you can customise',who:'👵',customer:'Margaret, 74, just wants to find her programmes without any fuss',say:'"Everything starts from one simple screen. We can put your favourite apps right at the top."'},
+ {icon:'🖼️',feature:'Cast photos and videos from your phone',who:'🏖️',customer:'The Khans want to show their holiday pictures to the grandparents',say:'"You can send the photos from your phone to the big screen, so nobody has to pass a phone around."'},
+ {icon:'🔄',feature:'Automatic software updates',who:'🧰',customer:'Tom keeps his TVs for years and hates them going out of date',say:'"It updates itself automatically, so you don\'t have to remember to do anything."'}
+];
+const $=id=>document.getElementById(id);
+let open=[],found=0,moves=0,secs=0,clock=null,pending=null;
+function best(v){try{if(v)localStorage.setItem('rokuBest',v);return +localStorage.getItem('rokuBest')||0}catch(e){return 0}}
+function coach(title,text,on){const c=$('coach');c.className='coach'+(on?' on':'');c.textContent='';const b=document.createElement('b');b.textContent=title;c.append(b,text)}
+function show(){$('time').textContent=secs+'s';$('moves').textContent=moves+(moves===1?' move':' moves');const r=best();$('best').textContent=r?'Best: '+r:''}
+function make(d){
+ const c=document.createElement('button');c.type='button';c.className='card';c.dataset.pair=d.pair;c.setAttribute('aria-label','Hidden card');
+ const s=(cls,t)=>{const e=document.createElement(cls==='i'?'i':'span');if(cls!=='i')e.className=cls;if(t)e.textContent=t;return e};
+ const inner=s('in'),back=s('b '+d.kind);back.append(s('i',d.icon),s('t',d.text));const face=s('f');face.innerHTML=FACE;inner.append(face,back);c.append(inner);
+ c.onclick=()=>flip(c,d);return c}
+function flip(c,d){
+ if(pending||c.classList.contains('open'))return;
+ if(!clock)clock=setInterval(()=>{secs++;show()},1000);
+ c.classList.add('open');c.setAttribute('aria-label',d.text);open.push(c);
+ if(open.length<2)return;
+ moves++;const [a,b]=open;
+ if(a.dataset.pair===b.dataset.pair){
+  a.classList.add('done');b.classList.add('done');open=[];found++;
+  const p=PAIRS[d.pair];
+  if(found===PAIRS.length){clearInterval(clock);const r=best();if(!r||moves<r)best(moves);
+   coach('All matched: '+moves+' moves, '+secs+' seconds','Last one: '+p.say+' Now try these lines on a real customer.',true)}
+  else coach('Match! Say it like this:',p.say,true);
+ }else{pending=setTimeout(()=>{for(const x of open){x.classList.remove('open');x.setAttribute('aria-label','Hidden card')}open=[];pending=null},1500)}
+ show()}
+function start(){
+ clearInterval(clock);clearTimeout(pending);clock=pending=null;open=[];found=moves=secs=0;
+ const cards=PAIRS.flatMap((p,i)=>[{pair:i,kind:'feature',icon:p.icon,text:p.feature},{pair:i,kind:'customer',icon:p.who,text:p.customer}]);
+ for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]]}
+ $('board').replaceChildren(...cards.map(make));
+ coach('How to play','Turn over two cards. Purple is a feature, white is a customer. Every match gives you a line to use in store.',false);show()}
+$('again').onclick=start;start();
+</script>
+</body>
+</html>
